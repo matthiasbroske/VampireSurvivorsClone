@@ -1,0 +1,6 @@
+<linker>
+  <!-- Ability.Init discovers IUpgradeableValue fields via reflection; these types must survive IL2CPP stripping at any stripping level. -->
+  <assembly fullname="Assembly-CSharp">
+    <type fullname="Vampire.*" preserve="all"/>
+  </assembly>
+</linker>
