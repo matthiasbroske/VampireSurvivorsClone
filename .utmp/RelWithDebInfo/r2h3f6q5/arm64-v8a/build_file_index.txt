@@ -1,0 +1,2 @@
+/Users/azrael/Developer/GigaClaude/VampireSurvivorsClone/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/CMakeLists.txt
+/Users/azrael/Developer/GigaClaude/VampireSurvivorsClone/Library/Bee/Android/Prj/IL2CPP/Gradle/unityLibrary/src/main/cpp/FramePacing/CMakeLists.txt
