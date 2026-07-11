@@ -53,7 +53,7 @@ namespace Vampire
             mvspdText.text = Mathf.RoundToInt(characterBlueprint.movespeed/1.15f * 100f).ToString()+"%";
             luckText.text = characterBlueprint.luck.ToString();
             UpdateButtonText();
-            buttonImage.color = characterBlueprint.owned ? selectColor : buyColor;
+            buttonImage.color = SaveData.IsCharacterOwned(characterBlueprint) ? selectColor : buyColor;
 
             // Instantiate the images
             startingAbilityContainers = new StartingAbilityContainer[characterBlueprint.startingAbilities.Length];
@@ -96,13 +96,12 @@ namespace Vampire
 
         public void Selected()
         {
-            if (!characterBlueprint.owned)
+            if (!SaveData.IsCharacterOwned(characterBlueprint))
             {
-                int coinCount = PlayerPrefs.GetInt("Coins");
-                if (coinCount >= characterBlueprint.cost)
+                if (SaveData.Coins >= characterBlueprint.cost)
                 {
-                    PlayerPrefs.SetInt("Coins", coinCount - characterBlueprint.cost);
-                    characterBlueprint.owned = true;
+                    SaveData.Coins -= characterBlueprint.cost;
+                    SaveData.SetCharacterOwned(characterBlueprint);
                     UpdateButtonText();
                     buttonImage.color = selectColor;
                     coinDisplay.UpdateDisplay();
@@ -123,7 +122,7 @@ namespace Vampire
         {
             if (!initialized) return;
             
-            if (characterBlueprint.owned)
+            if (SaveData.IsCharacterOwned(characterBlueprint))
             {
                 buttonText.text = selectLocalization.GetLocalizedString();
             }

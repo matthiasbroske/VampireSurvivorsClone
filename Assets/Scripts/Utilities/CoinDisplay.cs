@@ -11,12 +11,12 @@ namespace Vampire
         void Start()
         {
             coinText = GetComponent<TextMeshProUGUI>();
-            coinText.text = PlayerPrefs.GetInt("Coins").ToString();
+            UpdateDisplay();
         }
 
         public void UpdateDisplay()
         {
-            coinText.text = PlayerPrefs.GetInt("Coins").ToString();
+            coinText.text = SaveData.Coins.ToString();
         }
     }
 }

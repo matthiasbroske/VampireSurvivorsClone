@@ -100,16 +100,14 @@ namespace Vampire
         public void GameOver()
         {
             Time.timeScale = 0;
-            int coinCount = PlayerPrefs.GetInt("Coins");
-            PlayerPrefs.SetInt("Coins", coinCount + statsManager.CoinsGained);
+            SaveData.Coins += statsManager.CoinsGained;
             gameOverDialog.Open(false, statsManager);
         }
 
         public void LevelPassed(Monster finalBossKilled)
         {
             Time.timeScale = 0;
-            int coinCount = PlayerPrefs.GetInt("Coins");
-            PlayerPrefs.SetInt("Coins", coinCount + statsManager.CoinsGained);
+            SaveData.Coins += statsManager.CoinsGained;
             gameOverDialog.Open(true, statsManager);
         }
 
@@ -122,7 +120,7 @@ namespace Vampire
         public void ReturnToMainMenu()
         {
             Time.timeScale = 1;
-            SceneManager.LoadScene(0);
+            SceneManager.LoadScene("Main Menu");
         }
     }
 }

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Serialization;
 
 namespace Vampire
 {
@@ -6,7 +7,8 @@ namespace Vampire
     public class CharacterBlueprint : ScriptableObject
     {
         public new string name;  // 名字
-        public bool owned = false;
+        // Design-time flag for starter characters; runtime purchases persist via SaveData, never by mutating this asset.
+        [FormerlySerializedAs("owned")] public bool ownedByDefault = false;
         public int cost = 999;
         public float hp;  // 血量
         public float recovery;  // 血量恢復再生率
