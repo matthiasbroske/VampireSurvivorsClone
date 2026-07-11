@@ -1,0 +1,93 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  static:
+    name: Static checks (no license needed)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate package manifests
+        run: |
+          python3 -m json.tool Packages/manifest.json > /dev/null
+          python3 -m json.tool Packages/packages-lock.json > /dev/null
+      - name: Guard against unguarded UnityEditor references in runtime code
+        run: python3 scripts/check-editor-refs.py
+
+  license-gate:
+    name: Detect Unity license secret
+    runs-on: ubuntu-latest
+    outputs:
+      has-license: ${{ steps.check.outputs.has-license }}
+    steps:
+      - id: check
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+        run: |
+          if [ -n "$UNITY_LICENSE" ]; then
+            echo "has-license=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-license=false" >> "$GITHUB_OUTPUT"
+            echo "UNITY_LICENSE secret not configured; Unity jobs will be skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  test:
+    name: EditMode tests
+    needs: license-gate
+    if: needs.license-gate.outputs.has-license == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-test-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-test-
+      - uses: game-ci/unity-test-runner@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+        with:
+          testMode: EditMode
+          artifactsPath: test-results
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: test-results
+          path: test-results
+
+  build:
+    name: Android AAB
+    needs: [license-gate, test]
+    if: needs.license-gate.outputs.has-license == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: Library
+          key: library-android-${{ hashFiles('Packages/packages-lock.json', 'ProjectSettings/ProjectVersion.txt') }}
+          restore-keys: library-android-
+      - uses: game-ci/unity-builder@v4
+        env:
+          UNITY_LICENSE: ${{ secrets.UNITY_LICENSE }}
+          UNITY_EMAIL: ${{ secrets.UNITY_EMAIL }}
+          UNITY_PASSWORD: ${{ secrets.UNITY_PASSWORD }}
+          UNITY_KEYSTORE_PATH: ${{ secrets.UNITY_KEYSTORE_PATH }}
+          UNITY_KEYSTORE_PASS: ${{ secrets.UNITY_KEYSTORE_PASS }}
+          UNITY_KEYALIAS_NAME: ${{ secrets.UNITY_KEYALIAS_NAME }}
+          UNITY_KEYALIAS_PASS: ${{ secrets.UNITY_KEYALIAS_PASS }}
+        with:
+          targetPlatform: Android
+          buildMethod: BuildTools.BuildAndroid
+          allowDirtyBuild: true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: android-aab
+          path: Builds/Android/*.aab
