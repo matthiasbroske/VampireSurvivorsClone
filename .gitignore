@@ -79,3 +79,6 @@ crashlytics-build.properties
 
 # MemSearch plugin index
 /.memsearch/
+
+# Unity Android incremental build intermediates
+/.utmp/
