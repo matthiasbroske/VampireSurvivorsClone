@@ -15,7 +15,11 @@ namespace Vampire
         {
             base.DamageMonster(monster, damage, knockback);
             Coroutine monsterBleed = StartCoroutine(BleedMonster(monster));
-            monster.OnKilled.AddListener( delegate { StopMonsterBleed(monsterBleed); } );
+            // Player death destroys this ability while stabbed monsters may die later; a stale
+            // listener calling StopCoroutine on the destroyed behaviour throws inside Monster.Killed,
+            // aborting the coroutine before the monster despawns. The bleed coroutine dies with this
+            // object anyway, so skipping the stop is safe.
+            monster.OnKilled.AddListener( delegate { if (this != null) StopMonsterBleed(monsterBleed); } );
         }
 
         protected IEnumerator BleedMonster(Monster monster)
