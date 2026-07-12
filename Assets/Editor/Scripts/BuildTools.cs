@@ -46,6 +46,8 @@ public static class BuildTools
         // GameActivity would add an androidx.games dependency and move the player loop; keep the classic entry.
         PlayerSettings.Android.applicationEntry = AndroidApplicationEntry.Activity;
 
+        StripMcpToolingFromPlayer();
+
         AssetDatabase.SaveAssets();
         Debug.Log($"BuildTools.ConfigureAndroid: id={PlayerSettings.GetApplicationIdentifier(NamedBuildTarget.Android)} " +
                   $"versionCode={PlayerSettings.Android.bundleVersionCode} " +
@@ -74,6 +76,44 @@ public static class BuildTools
         if (report.summary.result != BuildResult.Succeeded)
             throw new Exception($"Android build {report.summary.result}: {report.summary.totalErrors} errors");
         Debug.Log($"BuildTools.BuildAndroid: OK -> {report.summary.outputPath} ({report.summary.totalSize / (1024 * 1024)} MB)");
+    }
+
+    private static void StripMcpToolingFromPlayer()
+    {
+        // com.ivanmurzak.unity.mcp stamps UNITY_MCP_READY into every build target and marks its
+        // NuGet DLLs (SignalR client stack) as include-in-build, so its MCP runtime would ship in
+        // the AAB. The editor tooling self-heals both on the next domain reload, so stripping here
+        // only affects the build being produced.
+        PlayerSettings.GetScriptingDefineSymbols(NamedBuildTarget.Android, out string[] defines);
+        string[] kept = defines.Where(d => d != "UNITY_MCP_READY").ToArray();
+        if (kept.Length != defines.Length)
+        {
+            PlayerSettings.SetScriptingDefineSymbols(NamedBuildTarget.Android, kept);
+            Debug.Log("BuildTools: removed UNITY_MCP_READY from Android defines");
+        }
+
+        const string nugetFolder = "Assets/Plugins/NuGet";
+        if (!AssetDatabase.IsValidFolder(nugetFolder))
+            return;
+
+        int demoted = 0;
+        foreach (string guid in AssetDatabase.FindAssets("", new[] { nugetFolder }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith(".dll", StringComparison.OrdinalIgnoreCase))
+                continue;
+            if (!(AssetImporter.GetAtPath(path) is PluginImporter importer))
+                continue;
+            if (!importer.GetCompatibleWithAnyPlatform() && importer.GetCompatibleWithEditor())
+                continue;
+
+            importer.SetCompatibleWithAnyPlatform(false);
+            importer.SetCompatibleWithEditor(true);
+            importer.SaveAndReimport();
+            demoted++;
+        }
+        if (demoted > 0)
+            Debug.Log($"BuildTools: demoted {demoted} MCP NuGet DLLs to editor-only");
     }
 
     private static void ConfigureKeystoreFromEnvironment()

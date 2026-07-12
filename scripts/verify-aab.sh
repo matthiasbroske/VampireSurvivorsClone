@@ -21,7 +21,7 @@ pass() { echo "  ok: $1"; }
 [ -f "$AAB" ] || fail "AAB not found: $AAB"
 echo "== verifying $AAB"
 
-echo "[1/5] manifest"
+echo "[1/6] manifest"
 MANIFEST=$("$JAVA" -jar "$BUNDLETOOL" dump manifest --bundle="$AAB")
 echo "$MANIFEST" | grep -q "package=\"$EXPECTED_PACKAGE\"" || fail "package id != $EXPECTED_PACKAGE"
 pass "package id"
@@ -43,12 +43,12 @@ pass "no AD_ID / POST_NOTIFICATIONS permissions"
 # INTERNET is auto-added by Unity because Addressables links the UnityWebRequest modules; not a Play data-safety item.
 echo "$MANIFEST" | grep -q "android.permission.INTERNET" && echo "  note: INTERNET permission present (UnityWebRequest modules)"
 
-echo "[2/5] ABIs"
+echo "[2/6] ABIs"
 LIBS=$(unzip -l "$AAB" | grep -oE "base/lib/[a-z0-9_-]+/" | sort -u)
 [ "$LIBS" = "base/lib/arm64-v8a/" ] || fail "unexpected ABI set: $LIBS"
 pass "arm64-v8a only"
 
-echo "[3/5] 16 KB ELF alignment"
+echo "[3/6] 16 KB ELF alignment"
 WORK=$(mktemp -d)
 trap 'rm -rf "$WORK"' EXIT
 unzip -q "$AAB" "base/lib/arm64-v8a/*.so" -d "$WORK"
@@ -61,11 +61,11 @@ for SO in "$WORK"/base/lib/arm64-v8a/*.so; do
   pass "$(basename "$SO") LOAD aligned >= 0x4000"
 done
 
-echo "[4/5] versionCode"
+echo "[4/6] versionCode"
 echo "$MANIFEST" | grep -q 'versionCode="2"' || fail "versionCode != 2"
 pass "versionCode 2"
 
-echo "[5/5] dex residue scan"
+echo "[5/6] dex residue scan"
 unzip -q "$AAB" "base/dex/*" -d "$WORK" 2>/dev/null || true
 if ls "$WORK"/base/dex/*.dex >/dev/null 2>&1; then
   for BAD_SDK in "com/unity3d/ads" "com/unity3d/services/ads" "com/google/firebase" "com/ironsource"; do
@@ -74,6 +74,20 @@ if ls "$WORK"/base/dex/*.dex >/dev/null 2>&1; then
   pass "no ads/analytics SDK residue in dex"
 else
   pass "no dex extracted (skipped residue scan)"
+fi
+
+echo "[6/6] mcp tooling residue"
+# BuildTools.StripMcpToolingFromPlayer must keep the unity-mcp plugin (SignalR client stack,
+# McpPlugin runtime) out of player builds; IL2CPP embeds shipped assembly names in global-metadata.
+METADATA="$WORK/base/assets/bin/Data/Managed/Metadata/global-metadata.dat"
+unzip -q "$AAB" "base/assets/bin/Data/Managed/Metadata/global-metadata.dat" -d "$WORK" 2>/dev/null || true
+if [ -f "$METADATA" ]; then
+  for BAD_ASM in "McpPlugin" "AspNetCore.SignalR" "IvanMurzak" "Microsoft.CodeAnalysis"; do
+    if strings "$METADATA" | grep -q "$BAD_ASM"; then fail "mcp tooling residue in global-metadata: $BAD_ASM"; fi
+  done
+  pass "no mcp tooling residue in global-metadata"
+else
+  fail "global-metadata.dat not found in AAB (IL2CPP layout changed?)"
 fi
 
 echo "== AAB verification PASSED"
