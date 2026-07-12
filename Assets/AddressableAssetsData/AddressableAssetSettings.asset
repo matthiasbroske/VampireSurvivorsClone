@@ -126,10 +126,9 @@ MonoBehaviour:
   m_CertificateHandlerType:
     m_AssemblyName: 
     m_ClassName: 
-  m_ActivePlayerDataBuilderIndex: 3
+  m_ActivePlayerDataBuilderIndex: 2
   m_DataBuilders:
   - {fileID: 11400000, guid: fbf562cdd212d4542a7525a6dc2f16d2, type: 2}
-  - {fileID: 11400000, guid: 88937234849cb4bbebec23ea3c5d8ee2, type: 2}
   - {fileID: 11400000, guid: 9ea311aac93d64ea1b86119b9cdfc87a, type: 2}
   - {fileID: 11400000, guid: 7123b6dc84f47436da7e00b0941a3899, type: 2}
   m_ActiveProfileId: 8d53703acd58e4eb3a41439dd5f67d1e
