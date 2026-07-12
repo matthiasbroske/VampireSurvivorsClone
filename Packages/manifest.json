@@ -1,5 +1,18 @@
 {
+  "scopedRegistries": [
+    {
+      "name": "OpenUPM",
+      "url": "https://package.openupm.com",
+      "scopes": [
+        "com.ivanmurzak",
+        "extensions.unity",
+        "org.nuget"
+      ]
+    }
+  ],
   "dependencies": {
+    "com.ivanmurzak.unity.mcp": "0.83.1",
+    "com.unity.ai.assistant": "2.14.0-pre.1",
     "com.unity.feature.2d": "2.0.2",
     "com.unity.feature.development": "1.0.2",
     "com.unity.ide.rider": "3.0.40",
