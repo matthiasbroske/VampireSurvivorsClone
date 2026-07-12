@@ -82,3 +82,8 @@ crashlytics-build.properties
 
 # Unity Android incremental build intermediates
 /.utmp/
+
+# MCP client config — per-user paths and secret tokens, never commit
+/.mcp.json
+# Auto-generated MCP skill scaffolding and private local settings
+/.claude/
